@@ -3,6 +3,7 @@ from __future__ import annotations
 import re
 from collections.abc import Iterable
 from dataclasses import dataclass
+from typing import Any, Literal
 from uuid import uuid4
 
 from openai import OpenAI
@@ -449,12 +450,47 @@ class OpenAIAnalysisProvider:
             raise ValueError("OPENAI_API_KEY is required to enable the OpenAI analysis provider.")
         self.client = OpenAI(api_key=api_key.get_secret_value())
 
+    def _model_supports_reasoning_effort(self) -> bool:
+        model = self.settings.openai_model.lower()
+        return model.startswith("gpt-5") or model.startswith("o")
+
+    def _model_supports_temperature(self) -> bool:
+        model = self.settings.openai_model.lower()
+        return not model.startswith("gpt-5")
+
+    def _build_request_options(
+        self,
+        *,
+        max_output_tokens: int,
+        temperature: float | None,
+        reasoning_effort: Literal["low", "medium"],
+    ) -> dict[str, Any]:
+        options: dict[str, Any] = {
+            "max_completion_tokens": max_output_tokens,
+            "timeout": self.settings.openai_timeout_seconds,
+        }
+        if self._model_supports_reasoning_effort():
+            options["reasoning_effort"] = reasoning_effort
+        if temperature is not None and self._model_supports_temperature():
+            options["temperature"] = temperature
+        elif temperature is not None:
+            logger.info(
+                "Ignoring configured temperature for model %s because this GPT-5 family model does not support it on this endpoint.",
+                self.settings.openai_model,
+            )
+        return options
+
     def extract(self, opportunity: OpportunityDetail, transcript: str) -> FactExtractionResult:
         try:
             completion = self.client.chat.completions.parse(
                 model=self.settings.openai_model,
                 messages=extraction_messages(opportunity, transcript),
                 response_format=SummaryFactsOutput,
+                **self._build_request_options(
+                    max_output_tokens=self.settings.openai_extraction_max_output_tokens,
+                    temperature=self.settings.openai_extraction_temperature,
+                    reasoning_effort=self.settings.openai_extraction_reasoning_effort,
+                ),
             )
             message = completion.choices[0].message
             if not message.parsed:
@@ -479,6 +515,11 @@ class OpenAIAnalysisProvider:
                 model=self.settings.openai_model,
                 messages=artifact_messages(opportunity, transcript, facts, changes),
                 response_format=ArtifactOutput,
+                **self._build_request_options(
+                    max_output_tokens=self.settings.openai_artifact_max_output_tokens,
+                    temperature=self.settings.openai_artifact_temperature,
+                    reasoning_effort=self.settings.openai_artifact_reasoning_effort,
+                ),
             )
             message = completion.choices[0].message
             if not message.parsed:
