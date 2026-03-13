@@ -46,7 +46,6 @@ export function HistoryBoard() {
 
   return (
     <AppShell
-      eyebrow="Run History"
       title="Every workflow run stays auditable."
       description="Track status, timestamps, and executed actions across previous AI reviews so it is obvious what was suggested, approved, rejected, and applied."
     >

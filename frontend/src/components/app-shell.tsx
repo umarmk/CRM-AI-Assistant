@@ -3,13 +3,11 @@ import { ReactNode } from "react";
 
 // Shared page frame that keeps navigation and page titles consistent.
 export function AppShell({
-  eyebrow,
   title,
   description,
   actions,
   children,
 }: {
-  eyebrow: string;
   title: string;
   description: string;
   actions?: ReactNode;
@@ -21,12 +19,6 @@ export function AppShell({
         <header className="border-b border-[var(--line)] px-6 py-5 sm:px-8">
           <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
             <div className="space-y-4">
-              <div className="flex flex-wrap items-center gap-3 text-sm uppercase tracking-[0.28em] text-[var(--accent-deep)]">
-                <span>{eyebrow}</span>
-                <span className="rounded-full border border-[var(--line)] bg-white/80 px-3 py-1 text-[10px] tracking-[0.2em] text-[var(--muted)]">
-                  Human Approval First
-                </span>
-              </div>
               <div className="space-y-2">
                 <h1 className="max-w-3xl text-4xl font-semibold tracking-[-0.04em] text-[var(--ink)] sm:text-5xl">
                   {title}

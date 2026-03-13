@@ -70,7 +70,6 @@ export function ReviewWorkbench({ runId }: { runId: string }) {
 
   return (
     <AppShell
-      eyebrow="Review Package"
       title={run ? `${run.opportunity.account_name} review` : "Loading review..."}
       description="Inspect the summary, evidence-backed field updates, task suggestions, and email draft. Only the items you approve are allowed to execute."
       actions={

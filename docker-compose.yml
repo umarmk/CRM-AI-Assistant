@@ -23,17 +23,17 @@ services:
       postgres:
         condition: service_healthy
     environment:
-      APP_ENV: development
-      DEBUG: "false"
-      HOST: 0.0.0.0
-      PORT: 8000
-      DATABASE_URL: postgresql+psycopg://crm_ai:crm_ai@postgres:5432/crm_ai
-      WORKFLOW_CHECKPOINTER_PATH: /app/.data/workflow_checkpoints.sqlite
-      FRONTEND_ORIGINS: http://localhost:3000
-      TRUSTED_HOSTS: localhost,127.0.0.1,backend
-      USE_MOCK_LLM_WHEN_NO_API_KEY: "true"
-      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
-      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4.1-mini}
+      CRM_AI_APP_ENV: development
+      CRM_AI_DEBUG: "false"
+      CRM_AI_HOST: 0.0.0.0
+      CRM_AI_PORT: 8000
+      CRM_AI_DATABASE_URL: postgresql+psycopg://crm_ai:crm_ai@postgres:5432/crm_ai
+      CRM_AI_WORKFLOW_CHECKPOINTER_PATH: /app/.data/workflow_checkpoints.sqlite
+      CRM_AI_FRONTEND_ORIGINS: http://localhost:3000
+      CRM_AI_TRUSTED_HOSTS: localhost,127.0.0.1,backend
+      CRM_AI_USE_MOCK_LLM_WHEN_NO_API_KEY: "true"
+      CRM_AI_OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      CRM_AI_OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4.1-mini}
     ports:
       - "8000:8000"
     volumes:

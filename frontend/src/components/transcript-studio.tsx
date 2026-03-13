@@ -93,7 +93,6 @@ export function TranscriptStudio({ opportunityId }: { opportunityId: string }) {
 
   return (
     <AppShell
-      eyebrow="Opportunity Detail"
       title={opportunity?.account_name ?? "Loading opportunity..."}
       description="Review the current demo CRM record, choose a transcript source, and launch the LangGraph workflow that pauses for human approval before any write happens."
       actions={

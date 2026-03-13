@@ -74,7 +74,6 @@ export function OpportunityList() {
 
   return (
     <AppShell
-      eyebrow="Portfolio Demo"
       title="Call transcripts in, review-ready CRM updates out."
       description="Pick a seeded opportunity, paste a transcript or load a sample, and review every AI-suggested update before it touches the demo CRM."
       actions={
