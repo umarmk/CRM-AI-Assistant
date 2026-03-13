@@ -8,12 +8,14 @@ from pydantic import Field, SecretStr, computed_field, field_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
+# Keep the default SQLite database inside the repository's local data directory.
 def _default_database_url() -> str:
     data_dir = Path(__file__).resolve().parents[3] / ".data"
     data_dir.mkdir(parents=True, exist_ok=True)
     return f"sqlite:///{data_dir / 'crm_ai.db'}"
 
 
+# Store LangGraph checkpoints beside the database so local runs stay resumable.
 def _default_checkpointer_path() -> str:
     data_dir = Path(__file__).resolve().parents[3] / ".data"
     data_dir.mkdir(parents=True, exist_ok=True)
@@ -23,10 +25,12 @@ def _default_checkpointer_path() -> str:
 LOCAL_FRONTEND_ORIGINS = ["http://localhost:3000", "http://127.0.0.1:3000"]
 
 
+# Provide safe local frontend origins when no explicit configuration is supplied.
 def _default_frontend_origins() -> list[str]:
     return LOCAL_FRONTEND_ORIGINS.copy()
 
 
+# Expand and de-duplicate allowed frontend origins for the current environment.
 def expand_frontend_origins(origins: list[str], *, app_env: str) -> list[str]:
     deduped = list(dict.fromkeys(origins))
     if app_env != "production":
@@ -36,6 +40,7 @@ def expand_frontend_origins(origins: list[str], *, app_env: str) -> list[str]:
     return deduped
 
 
+# Centralized runtime settings loaded from environment variables and .env files.
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_file=".env",
@@ -78,6 +83,7 @@ class Settings(BaseSettings):
 
     @field_validator("frontend_origins", "trusted_hosts", mode="before")
     @classmethod
+    # Allow comma-separated env vars to populate list-based settings.
     def split_csv_values(cls, value: str | list[str]) -> list[str]:
         if isinstance(value, list):
             return value
@@ -88,6 +94,7 @@ class Settings(BaseSettings):
         mode="after",
     )
     @classmethod
+    # Reject invalid timeout values early during startup.
     def validate_openai_timeout(cls, value: float) -> float:
         if value <= 0:
             raise ValueError("OpenAI timeout must be greater than zero.")
@@ -99,6 +106,7 @@ class Settings(BaseSettings):
         mode="after",
     )
     @classmethod
+    # Guard against invalid token budgets before requests reach the model layer.
     def validate_openai_max_output_tokens(cls, value: int) -> int:
         if value <= 0:
             raise ValueError("OpenAI max output tokens must be greater than zero.")
@@ -110,6 +118,7 @@ class Settings(BaseSettings):
         mode="before",
     )
     @classmethod
+    # Treat blank temperature inputs as unset so defaults can take over cleanly.
     def normalize_empty_openai_temperature(cls, value: float | str | None) -> float | None:
         if value in {"", None}:
             return None
@@ -125,6 +134,7 @@ class Settings(BaseSettings):
         mode="after",
     )
     @classmethod
+    # Enforce the temperature range accepted by the OpenAI API.
     def validate_openai_temperature(cls, value: float | None) -> float | None:
         if value is None:
             return None
@@ -134,15 +144,18 @@ class Settings(BaseSettings):
 
     @computed_field
     @property
+    # Disable interactive docs in production unless they are explicitly allowed.
     def docs_enabled(self) -> bool:
         return self.app_env != "production" or self.allow_docs_in_production
 
     @computed_field
     @property
+    # Convenience flag used by modules that branch on deployment environment.
     def is_production(self) -> bool:
         return self.app_env == "production"
 
 
 @lru_cache(maxsize=1)
+# Cache settings so every import path shares the same validated configuration object.
 def get_settings() -> Settings:
     return Settings()

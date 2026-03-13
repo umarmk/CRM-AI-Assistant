@@ -29,6 +29,7 @@ from backend.schemas.api import (
 )
 
 
+# Convert a database opportunity row into the list-view API shape.
 def serialize_opportunity(opportunity: Opportunity) -> OpportunitySummary:
     return OpportunitySummary(
         id=opportunity.id,
@@ -47,6 +48,7 @@ def serialize_opportunity(opportunity: Opportunity) -> OpportunitySummary:
     )
 
 
+# Expand the list-view shape with notes and last-contact metadata.
 def serialize_opportunity_detail(opportunity: Opportunity) -> OpportunityDetail:
     return OpportunityDetail(
         **serialize_opportunity(opportunity).model_dump(),
@@ -55,10 +57,12 @@ def serialize_opportunity_detail(opportunity: Opportunity) -> OpportunityDetail:
     )
 
 
+# Return the seeded transcript scenarios in API response form.
 def serialize_scenarios() -> list[TranscriptScenarioResponse]:
     return [TranscriptScenarioResponse.model_validate(item) for item in TRANSCRIPT_SCENARIOS]
 
 
+# Assemble the compact history-card view for a single workflow run.
 def build_run_summary(session: Session, run: WorkflowRun) -> WorkflowRunSummary:
     opportunity = session.get(Opportunity, run.opportunity_id)
     changes = list(session.exec(select(ProposedChange).where(ProposedChange.workflow_run_id == run.id)))
@@ -84,6 +88,7 @@ def build_run_summary(session: Session, run: WorkflowRun) -> WorkflowRunSummary:
     )
 
 
+# Hydrate every persisted artifact needed by the review workbench.
 def build_run_detail(session: Session, run_id: str) -> WorkflowRunDetail | None:
     run = session.get(WorkflowRun, run_id)
     if run is None:
@@ -163,6 +168,7 @@ def build_run_detail(session: Session, run_id: str) -> WorkflowRunDetail | None:
         if email_draft
         else None
     )
+    # Fall back to a synthetic review package so the UI can still render partial runs.
     review_package = (
         ReviewPackage.model_validate(run.review_package)
         if run.review_package
@@ -184,6 +190,7 @@ def build_run_detail(session: Session, run_id: str) -> WorkflowRunDetail | None:
         )
     )
 
+    # Keep the response stable even if the related opportunity record is missing.
     if opportunity is None:
         placeholder_opportunity = OpportunitySummary(
             id=run.opportunity_id,
@@ -235,6 +242,7 @@ def build_run_detail(session: Session, run_id: str) -> WorkflowRunDetail | None:
     )
 
 
+# Return workflow runs newest-first for the run history page.
 def list_run_summaries(session: Session) -> list[WorkflowRunSummary]:
     runs = list(session.exec(select(WorkflowRun).order_by(desc("created_at"))))
     return [build_run_summary(session, run) for run in runs]

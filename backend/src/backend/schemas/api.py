@@ -6,10 +6,12 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
+# Base response/request model that forbids undeclared fields across the API.
 class StrictModel(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
+# Structured value plus evidence and confidence for an extracted fact.
 class FactValue(StrictModel):
     value: str = "unknown"
     evidence: str = ""
@@ -17,6 +19,7 @@ class FactValue(StrictModel):
     rationale: str = ""
 
 
+# Canonical set of facts the analysis layer extracts from each transcript.
 class ExtractedFacts(StrictModel):
     meeting_outcome: str = "Unknown"
     customer_goals: list[str] = Field(default_factory=list)
@@ -33,6 +36,7 @@ class ExtractedFacts(StrictModel):
     open_questions: list[str] = Field(default_factory=list)
 
 
+# Reviewer-facing representation of a single suggested CRM field edit.
 class ProposedChangeItem(StrictModel):
     id: str
     field_name: str
@@ -46,6 +50,7 @@ class ProposedChangeItem(StrictModel):
     edited_value: str | None = None
 
 
+# Reviewer-facing task proposal generated from the meeting transcript.
 class TaskProposal(StrictModel):
     id: str
     title: str
@@ -61,6 +66,7 @@ class TaskProposal(StrictModel):
     approved_due_label: str | None = None
 
 
+# Reviewer-facing outbound email draft generated from the run context.
 class EmailDraftProposal(StrictModel):
     id: str
     subject: str
@@ -71,6 +77,7 @@ class EmailDraftProposal(StrictModel):
     approved_body: str | None = None
 
 
+# Complete package presented to the human reviewer before any write executes.
 class ReviewPackage(StrictModel):
     summary: str
     extracted_facts: ExtractedFacts
@@ -80,6 +87,7 @@ class ReviewPackage(StrictModel):
     email_draft: EmailDraftProposal
 
 
+# Lightweight opportunity shape used in list views and nested workflow responses.
 class OpportunitySummary(StrictModel):
     id: str
     account_name: str
@@ -96,11 +104,13 @@ class OpportunitySummary(StrictModel):
     last_summary: str
 
 
+# Expanded opportunity response used on the detail page and workflow context.
 class OpportunityDetail(OpportunitySummary):
     notes: list[str] = Field(default_factory=list)
     last_contacted_at: datetime | None = None
 
 
+# API response shape for seeded sample transcripts.
 class TranscriptScenarioResponse(StrictModel):
     id: str
     title: str
@@ -109,6 +119,7 @@ class TranscriptScenarioResponse(StrictModel):
     expected_outcomes: list[str] = Field(default_factory=list)
 
 
+# Serialized audit log entry returned with workflow details.
 class AuditEntryResponse(StrictModel):
     id: str
     actor: str
@@ -117,6 +128,7 @@ class AuditEntryResponse(StrictModel):
     created_at: datetime
 
 
+# Condensed workflow run view used by the history board.
 class WorkflowRunSummary(StrictModel):
     id: str
     opportunity_id: str
@@ -132,6 +144,7 @@ class WorkflowRunSummary(StrictModel):
     trace_url: str | None = None
 
 
+# Full workflow run payload used by the review screen.
 class WorkflowRunDetail(StrictModel):
     id: str
     opportunity: OpportunitySummary
@@ -154,6 +167,7 @@ class WorkflowRunDetail(StrictModel):
     trace_url: str | None = None
 
 
+# Request payload for starting a transcript analysis run.
 class RunCreateRequest(StrictModel):
     opportunity_id: str
     transcript: str
@@ -162,6 +176,7 @@ class RunCreateRequest(StrictModel):
 
     @field_validator("transcript")
     @classmethod
+    # Reject empty transcript submissions before the workflow starts.
     def validate_transcript(cls, value: str) -> str:
         cleaned = value.strip()
         if not cleaned:
@@ -169,12 +184,14 @@ class RunCreateRequest(StrictModel):
         return cleaned
 
 
+# Per-change reviewer decision captured during approval.
 class ChangeDecision(StrictModel):
     id: str
     approved: bool = True
     edited_value: str | None = None
 
 
+# Per-task reviewer decision captured during approval.
 class TaskDecision(StrictModel):
     id: str
     approved: bool = True
@@ -183,12 +200,14 @@ class TaskDecision(StrictModel):
     edited_due_label: str | None = None
 
 
+# Reviewer decision for the generated email draft.
 class EmailDecision(StrictModel):
     approved: bool = True
     subject: str | None = None
     body: str | None = None
 
 
+# Payload used to resume the paused workflow after human review.
 class RunApprovalRequest(StrictModel):
     decision: Literal["approve", "reject"] = "approve"
     reviewer_name: str = "Demo Reviewer"
@@ -198,6 +217,7 @@ class RunApprovalRequest(StrictModel):
     email: EmailDecision | None = None
 
 
+# Minimal health-check response returned by the backend.
 class HealthResponse(StrictModel):
     status: Literal["ok"] = "ok"
     environment: str

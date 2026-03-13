@@ -1,5 +1,6 @@
 import { WorkflowRunDetail } from "@/lib/types";
 
+// Local editable review state that mirrors the approval controls in the UI.
 export interface ReviewState {
   changes: Record<string, { approved: boolean; editedValue: string }>;
   tasks: Record<
@@ -18,6 +19,7 @@ export interface ReviewState {
   };
 }
 
+// Seed the review form state from the workflow package returned by the backend.
 export function createInitialReviewState(run: WorkflowRunDetail): ReviewState {
   return {
     changes: Object.fromEntries(
@@ -48,6 +50,7 @@ export function createInitialReviewState(run: WorkflowRunDetail): ReviewState {
   };
 }
 
+// Build the backend approval payload from the current reviewer edits and toggles.
 export function buildApprovalPayload(
   run: WorkflowRunDetail,
   state: ReviewState,
@@ -77,6 +80,7 @@ export function buildApprovalPayload(
   };
 }
 
+// Summarize how many items are currently selected for approval.
 export function selectedCounts(state: ReviewState) {
   const approvedChanges = Object.values(state.changes).filter((item) => item.approved).length;
   const approvedTasks = Object.values(state.tasks).filter((item) => item.approved).length;

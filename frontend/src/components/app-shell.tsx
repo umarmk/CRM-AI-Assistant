@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ReactNode } from "react";
 
+// Shared page frame that keeps navigation and page titles consistent.
 export function AppShell({
   eyebrow,
   title,

@@ -9,6 +9,7 @@ import { createRun, getOpportunity, listTranscriptScenarios } from "@/lib/api";
 import { formatCurrency, formatDate } from "@/lib/format";
 import { OpportunityDetail, TranscriptScenario } from "@/lib/types";
 
+// Opportunity detail and transcript submission workspace for starting a run.
 export function TranscriptStudio({ opportunityId }: { opportunityId: string }) {
   const router = useRouter();
   const [opportunity, setOpportunity] = useState<OpportunityDetail | null>(null);
@@ -23,6 +24,7 @@ export function TranscriptStudio({ opportunityId }: { opportunityId: string }) {
   const [isPending, startTransition] = useTransition();
 
   useEffect(() => {
+    // Ignore late async responses after navigation or unmount.
     let isActive = true;
     async function load() {
       try {
@@ -55,6 +57,7 @@ export function TranscriptStudio({ opportunityId }: { opportunityId: string }) {
     };
   }, [opportunityId]);
 
+  // Accept small plain-text uploads and treat their contents like pasted transcripts.
   async function handleFileUpload(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     if (!file) {
@@ -71,6 +74,7 @@ export function TranscriptStudio({ opportunityId }: { opportunityId: string }) {
     setError(null);
   }
 
+  // Start the workflow and route straight to the review screen for that run.
   function submitTranscript() {
     startTransition(async () => {
       try {

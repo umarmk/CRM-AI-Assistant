@@ -10,6 +10,7 @@ from backend.services.rate_limit import SimpleRateLimiter
 from backend.workflows.graph import WorkflowRunner
 
 
+# Lightweight dependency container attached to FastAPI app state.
 @dataclass(slots=True)
 class AppContainer:
     settings: Settings

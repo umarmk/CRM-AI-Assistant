@@ -10,6 +10,7 @@ import {
 const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, "") ?? "http://127.0.0.1:8000";
 
+// Shared fetch wrapper that centralizes API base URL, headers, and error handling.
 async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`${API_BASE_URL}${path}`, {
     ...init,
@@ -36,26 +37,32 @@ async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
   return (await response.json()) as T;
 }
 
+// Load the opportunity list for the landing page.
 export function listOpportunities() {
   return apiFetch<OpportunitySummary[]>("/api/opportunities");
 }
 
+// Load the detail view for a single opportunity.
 export function getOpportunity(opportunityId: string) {
   return apiFetch<OpportunityDetail>(`/api/opportunities/${opportunityId}`);
 }
 
+// Load seeded demo transcripts that can be dropped into the input workflow.
 export function listTranscriptScenarios() {
   return apiFetch<TranscriptScenario[]>("/api/sample-transcripts");
 }
 
+// Load workflow history for the run history screen.
 export function listRuns() {
   return apiFetch<WorkflowRunSummary[]>("/api/workflows/runs");
 }
 
+// Load the full review package for one workflow run.
 export function getRun(runId: string) {
   return apiFetch<WorkflowRunDetail>(`/api/workflows/runs/${runId}`);
 }
 
+// Start a new backend workflow from the submitted transcript payload.
 export function createRun(payload: RunCreatePayload) {
   return apiFetch<WorkflowRunDetail>("/api/workflows/runs", {
     method: "POST",
@@ -63,6 +70,7 @@ export function createRun(payload: RunCreatePayload) {
   });
 }
 
+// Send the reviewer's approval or rejection payload back to the backend.
 export function approveRun(runId: string, payload: Record<string, unknown>) {
   return apiFetch<WorkflowRunDetail>(`/api/workflows/runs/${runId}/approve`, {
     method: "POST",

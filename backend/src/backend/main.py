@@ -17,6 +17,7 @@ from backend.services.rate_limit import SimpleRateLimiter
 from backend.workflows.graph import WorkflowRunner
 
 
+# Wire the FastAPI app, storage, workflow runner, and security middleware together.
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or get_settings()
     configure_logging(settings)
@@ -55,6 +56,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     if settings.trusted_hosts and settings.trusted_hosts != ["*"]:
         app.add_middleware(TrustedHostMiddleware, allowed_hosts=settings.trusted_hosts)
 
+    # Apply a small set of baseline security headers to every response.
     @app.middleware("http")
     async def add_security_headers(request, call_next):
         response = await call_next(request)
@@ -72,6 +74,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     return app
 
 
+# Local entry point for running the API with uvicorn during development.
 def main() -> None:
     settings = get_settings()
     uvicorn.run(

@@ -7,10 +7,12 @@ from sqlalchemy import JSON, Column
 from sqlmodel import Field, SQLModel
 
 
+# Generate timezone-aware UTC timestamps for persisted records.
 def utcnow() -> datetime:
     return datetime.now(UTC)
 
 
+# Core CRM opportunity record that the AI workflow reads from and updates.
 class Opportunity(SQLModel, table=True):
     __tablename__ = "opportunities"
 
@@ -40,6 +42,7 @@ class Opportunity(SQLModel, table=True):
     )
 
 
+# Raw transcript or notes submitted as the source material for a workflow run.
 class TranscriptSubmission(SQLModel, table=True):
     __tablename__ = "transcript_submissions"
 
@@ -51,6 +54,7 @@ class TranscriptSubmission(SQLModel, table=True):
     created_at: datetime = Field(default_factory=utcnow, nullable=False)
 
 
+# Top-level workflow execution record used to track status and review state.
 class WorkflowRun(SQLModel, table=True):
     __tablename__ = "workflow_runs"
 
@@ -91,6 +95,7 @@ class WorkflowRun(SQLModel, table=True):
     completed_at: datetime | None = None
 
 
+# Snapshot of structured facts extracted from the transcript.
 class ExtractedFactsRecord(SQLModel, table=True):
     __tablename__ = "extracted_facts"
 
@@ -108,6 +113,7 @@ class ExtractedFactsRecord(SQLModel, table=True):
     )
 
 
+# Candidate CRM field update proposed by the workflow before human approval.
 class ProposedChange(SQLModel, table=True):
     __tablename__ = "proposed_changes"
 
@@ -131,6 +137,7 @@ class ProposedChange(SQLModel, table=True):
     )
 
 
+# Follow-up task suggested from the transcript analysis.
 class FollowUpTask(SQLModel, table=True):
     __tablename__ = "follow_up_tasks"
 
@@ -156,6 +163,7 @@ class FollowUpTask(SQLModel, table=True):
     )
 
 
+# Draft email artifact generated for reviewer approval.
 class EmailDraft(SQLModel, table=True):
     __tablename__ = "email_drafts"
 
@@ -176,6 +184,7 @@ class EmailDraft(SQLModel, table=True):
     )
 
 
+# Append-only audit trail covering major workflow events.
 class AuditLog(SQLModel, table=True):
     __tablename__ = "audit_logs"
 

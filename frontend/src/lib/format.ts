@@ -1,3 +1,4 @@
+// Format opportunity amounts for the CRM-style UI cards.
 export function formatCurrency(amount: number) {
   return new Intl.NumberFormat("en-US", {
     style: "currency",
@@ -6,6 +7,7 @@ export function formatCurrency(amount: number) {
   }).format(amount);
 }
 
+// Format API timestamps and keep missing values explicit in the UI.
 export function formatDate(value?: string | null) {
   if (!value) {
     return "Not recorded";
@@ -17,6 +19,7 @@ export function formatDate(value?: string | null) {
   }).format(new Date(value));
 }
 
+// Map workflow status values to the badge styles used across the app.
 export function toneForStatus(status: string) {
   switch (status) {
     case "completed":

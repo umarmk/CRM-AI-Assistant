@@ -51,6 +51,7 @@ except ImportError:  # pragma: no cover
 
 
 class WorkflowRunner:
+    # Build the workflow runner and attach the adapters each step depends on.
     def __init__(self, settings: Settings, session_factory) -> None:
         self.settings = settings
         self.session_factory = session_factory
@@ -62,6 +63,7 @@ class WorkflowRunner:
         self._checkpoint_connection: sqlite3.Connection | None = None
         self.graph = self._build_graph()
 
+    # Prefer durable SQLite checkpoints and fall back to memory when unavailable.
     def _build_checkpointer(self) -> Any:
         if SqliteSaverType is not None:
             path = Path(self.settings.workflow_checkpointer_path)
@@ -70,6 +72,7 @@ class WorkflowRunner:
             return SqliteSaverType(self._checkpoint_connection)
         return InMemorySaver()
 
+    # Define the end-to-end LangGraph pipeline and its approval pause point.
     def _build_graph(self):
         builder = StateGraph(WorkflowState)
         builder.add_node("normalize_input", self.normalize_input)
@@ -98,18 +101,23 @@ class WorkflowRunner:
         builder.add_edge("finalize_run", END)
         return builder.compile(checkpointer=self._build_checkpointer())
 
+    # Scope LangGraph checkpoints by workflow thread id.
     def _config_for_thread(self, thread_id: str) -> dict:
         return {"configurable": {"thread_id": thread_id}}
 
+    # Rehydrate extracted facts from the serialized workflow state.
     def _facts_from_state(self, state: WorkflowState) -> ExtractedFacts:
         return ExtractedFacts.model_validate(state["extracted_facts"])
 
+    # Rehydrate the CRM context snapshot from the serialized workflow state.
     def _opportunity_from_state(self, state: WorkflowState) -> Opportunity:
         return Opportunity.model_validate(state["crm_context"])
 
+    # Convert the persisted CRM snapshot into the detail schema used by analysis.
     def _opportunity_detail_from_state(self, state: WorkflowState):
         return serialize_opportunity_detail(self._opportunity_from_state(state))
 
+    # Create a new workflow run, persist the transcript, and kick off the graph.
     def start_run(self, payload: RunCreateRequest):
         with self.session_factory() as session:
             opportunity = self.crm_adapter.get_opportunity(session, payload.opportunity_id)
@@ -161,6 +169,7 @@ class WorkflowRunner:
 
         return self.get_run_detail(run_id)
 
+    # Resume a paused run with the reviewer decision captured in the UI.
     def approve_run(self, run_id: str, payload: RunApprovalRequest):
         with self.session_factory() as session:
             run = session.get(WorkflowRun, run_id)
@@ -184,6 +193,7 @@ class WorkflowRunner:
 
         return self.get_run_detail(run_id)
 
+    # Return the fully assembled run detail used by the review screen.
     def get_run_detail(self, run_id: str):
         with self.session_factory() as session:
             detail = build_run_detail(session, run_id)
@@ -191,10 +201,12 @@ class WorkflowRunner:
                 raise LookupError("Workflow run not found.")
             return detail
 
+    # Return history-friendly summaries for all workflow runs.
     def list_runs(self):
         with self.session_factory() as session:
             return list_run_summaries(session)
 
+    # Normalize and validate the raw transcript before any analysis begins.
     def normalize_input(self, state: WorkflowState) -> WorkflowState:
         normalized = normalize_transcript(state["raw_transcript"])
         if not normalized:
@@ -219,6 +231,7 @@ class WorkflowRunner:
 
         return {"normalized_transcript": normalized, "status": "processing"}
 
+    # Load the current CRM record so the model can reason against existing state.
     def retrieve_context(self, state: WorkflowState) -> WorkflowState:
         with self.session_factory() as session:
             opportunity = self.crm_adapter.get_opportunity(session, state["opportunity_id"])
@@ -227,6 +240,7 @@ class WorkflowRunner:
             context = serialize_opportunity_detail(opportunity).model_dump(mode="json")
         return {"crm_context": context}
 
+    # Extract summary and structured facts from the normalized transcript.
     def extract_facts(self, state: WorkflowState) -> WorkflowState:
         opportunity = self._opportunity_detail_from_state(state)
         result = self.analysis_service.extract(opportunity, state["normalized_transcript"])
@@ -235,16 +249,19 @@ class WorkflowRunner:
             "extracted_facts": result.facts.model_dump(mode="json"),
         }
 
+    # Turn missing or risky facts into reviewer-facing warning flags.
     def validate_facts(self, state: WorkflowState) -> WorkflowState:
         facts = self._facts_from_state(state)
         return {"validation_flags": validate_extracted_facts(facts)}
 
+    # Compare extracted facts with CRM state to produce candidate field changes.
     def build_diff(self, state: WorkflowState) -> WorkflowState:
         opportunity = self._opportunity_from_state(state)
         facts = self._facts_from_state(state)
         changes = build_change_proposals(opportunity, facts)
         return {"proposed_changes": [item.model_dump(mode="json") for item in changes]}
 
+    # Generate follow-up tasks and an email draft after the CRM diff is known.
     def generate_artifacts(self, state: WorkflowState) -> WorkflowState:
         opportunity = self._opportunity_detail_from_state(state)
         facts = self._facts_from_state(state)
@@ -274,6 +291,7 @@ class WorkflowRunner:
             "proposed_email": artifacts.email_draft.model_dump(mode="json"),
         }
 
+    # Combine all intermediate outputs into the review package shown in the UI.
     def prepare_review(self, state: WorkflowState) -> WorkflowState:
         review = ReviewPackage.model_validate(
             {
@@ -287,12 +305,14 @@ class WorkflowRunner:
         )
         return {"review_package": review.model_dump(mode="json")}
 
+    # Persist artifacts and pause execution until a human review decision arrives.
     def approval_interrupt(self, state: WorkflowState) -> WorkflowState:
         review = ReviewPackage.model_validate(state["review_package"])
         self._persist_review_artifacts(state["workflow_run_id"], review)
         approval_decision = interrupt(review.model_dump(mode="json"))
         return {"approval_decision": approval_decision}
 
+    # Apply only the changes, tasks, and email edits the reviewer approved.
     def execute_approved_actions(self, state: WorkflowState) -> WorkflowState:
         request = RunApprovalRequest.model_validate(state["approval_decision"])
         with self.session_factory() as session:
@@ -328,6 +348,7 @@ class WorkflowRunner:
             field_updates: list[dict] = []
             task_results: list[dict] = []
 
+            # Default missing per-item decisions to approved when the overall decision is approve.
             for change in changes:
                 decision = change_decisions.get(change.id)
                 approved = request.decision == "approve" and (decision.approved if decision else True)
@@ -341,6 +362,7 @@ class WorkflowRunner:
                     result = {"change_id": change.id, "field_name": change.field_name, "status": "rejected"}
                 field_updates.append(result)
 
+            # Tasks can also be edited inline before they are applied.
             for task in tasks:
                 task_decision = task_decisions.get(task.id)
                 approved = request.decision == "approve" and (
@@ -364,6 +386,7 @@ class WorkflowRunner:
                     )
                 task_results.append(result)
 
+            # The email draft is optional, so only apply it when one exists.
             email_result = None
             if email_draft is not None:
                 email_request = request.email
@@ -388,6 +411,7 @@ class WorkflowRunner:
         }
         return {"execution_results": execution_results}
 
+    # Record the approval payload and execution outcome in the audit log.
     def write_audit_log(self, state: WorkflowState) -> WorkflowState:
         with self.session_factory() as session:
             self.audit_adapter.record(
@@ -407,6 +431,7 @@ class WorkflowRunner:
             session.commit()
         return {}
 
+    # Mark the workflow run as completed or rejected once execution finishes.
     def finalize_run(self, state: WorkflowState) -> WorkflowState:
         request = RunApprovalRequest.model_validate(state["approval_decision"])
         final_status = "rejected" if request.decision == "reject" else "completed"
@@ -426,6 +451,7 @@ class WorkflowRunner:
 
         return {"status": final_status}
 
+    # Replace prior pending artifacts so each run keeps only the latest review package.
     def _persist_review_artifacts(self, run_id: str, review: ReviewPackage) -> None:
         with self.session_factory() as session:
             run = session.get(WorkflowRun, run_id)
@@ -452,6 +478,7 @@ class WorkflowRunner:
                 existing_facts.facts = review.extracted_facts.model_dump(mode="json")
                 existing_facts.updated_at = utcnow()
 
+            # Regenerate artifacts from scratch so reviewer edits never mix with stale rows.
             for change in session.exec(select(ProposedChange).where(ProposedChange.workflow_run_id == run.id)):
                 session.delete(change)
             for task in session.exec(select(FollowUpTask).where(FollowUpTask.workflow_run_id == run.id)):
@@ -517,6 +544,7 @@ class WorkflowRunner:
             )
             session.commit()
 
+    # Move the run into a failed state when any workflow step raises unexpectedly.
     def _mark_run_failed(self, run_id: str, error_message: str) -> None:
         with self.session_factory() as session:
             run = session.get(WorkflowRun, run_id)

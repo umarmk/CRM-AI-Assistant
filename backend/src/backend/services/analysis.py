@@ -24,6 +24,7 @@ from backend.schemas.api import (
 logger = get_logger(__name__)
 
 
+# Structured OpenAI extraction output containing both summary and facts.
 class SummaryFactsOutput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -31,6 +32,7 @@ class SummaryFactsOutput(BaseModel):
     facts: ExtractedFacts
 
 
+# Structured OpenAI artifact output used for tasks and email drafts.
 class ArtifactOutput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -38,27 +40,32 @@ class ArtifactOutput(BaseModel):
     email_draft: EmailDraftProposal
 
 
+# Provider-agnostic transcript extraction result passed through the workflow.
 @dataclass(slots=True)
 class FactExtractionResult:
     summary: str
     facts: ExtractedFacts
 
 
+# Provider-agnostic generated artifact result passed through the workflow.
 @dataclass(slots=True)
 class ArtifactGenerationResult:
     tasks: list[TaskProposal]
     email_draft: EmailDraftProposal
 
 
+# Normalize whitespace so downstream heuristics work on a stable transcript string.
 def normalize_transcript(transcript: str) -> str:
     return re.sub(r"\s+", " ", transcript).strip()
 
 
+# Split the transcript into rough sentence chunks for simple evidence matching.
 def split_sentences(text: str) -> list[str]:
     sentences = re.split(r"(?<=[.!?])\s+", text.strip())
     return [sentence.strip() for sentence in sentences if sentence.strip()]
 
 
+# Return the first sentence that matches any of the supplied regex patterns.
 def _first_sentence_matching(sentences: Iterable[str], patterns: list[str]) -> str:
     for sentence in sentences:
         for pattern in patterns:
@@ -67,6 +74,7 @@ def _first_sentence_matching(sentences: Iterable[str], patterns: list[str]) -> s
     return ""
 
 
+# Build a fact object with consistent unknown handling and confidence defaults.
 def _build_fact(value: str, evidence: str, confidence: float, rationale: str) -> FactValue:
     cleaned_value = value.strip() if value.strip() else "unknown"
     return FactValue(
@@ -77,6 +85,7 @@ def _build_fact(value: str, evidence: str, confidence: float, rationale: str) ->
     )
 
 
+# Extract the first regex capture group when a direct transcript match exists.
 def _extract_direct_regex(text: str, pattern: str) -> str:
     match = re.search(pattern, text, re.IGNORECASE)
     if not match:
@@ -84,6 +93,7 @@ def _extract_direct_regex(text: str, pattern: str) -> str:
     return match.group(1).strip()
 
 
+# Heuristic fallback provider used when no OpenAI key is configured or a call fails.
 class HeuristicAnalysisProvider:
     competitor_names = [
         "MediFlow",
@@ -95,6 +105,7 @@ class HeuristicAnalysisProvider:
         "RoutePilot",
     ]
 
+    # Infer structured facts directly from transcript phrases and simple regex matches.
     def extract(self, opportunity: OpportunityDetail, transcript: str) -> FactExtractionResult:
         normalized = normalize_transcript(transcript)
         sentences = split_sentences(transcript)
@@ -122,6 +133,7 @@ class HeuristicAnalysisProvider:
             r"estimate",
         ]
 
+        # Pick the strongest budget signal because it drives risk and follow-up behavior.
         if sentence := _first_sentence_matching(sentences, confirmed_budget_patterns):
             budget = _build_fact("Confirmed", sentence, 0.92, "Budget approval was explicitly stated.")
         elif sentence := _first_sentence_matching(sentences, unknown_budget_patterns):
@@ -395,6 +407,7 @@ class HeuristicAnalysisProvider:
                 )
             )
 
+        # Promote only a small set of distinct tasks so the review package stays focused.
         deduped_tasks: list[TaskProposal] = []
         seen_titles: set[str] = set()
         for task in tasks:
@@ -428,6 +441,7 @@ class HeuristicAnalysisProvider:
         )
         return ArtifactGenerationResult(tasks=deduped_tasks, email_draft=email)
 
+    # Build a terse run summary that can be shown in history and review screens.
     def _summarize(self, opportunity: OpportunityDetail, facts: ExtractedFacts) -> str:
         fragments = [f"{opportunity.account_name} discussed {opportunity.opportunity_name.lower()}."]
         if facts.budget_status.value.lower() != "unknown":
@@ -441,6 +455,7 @@ class HeuristicAnalysisProvider:
         return " ".join(fragments)
 
 
+# OpenAI-backed provider that falls back to heuristics when model calls fail.
 class OpenAIAnalysisProvider:
     def __init__(self, settings: Settings, fallback: HeuristicAnalysisProvider) -> None:
         self.settings = settings
@@ -450,14 +465,17 @@ class OpenAIAnalysisProvider:
             raise ValueError("OPENAI_API_KEY is required to enable the OpenAI analysis provider.")
         self.client = OpenAI(api_key=api_key.get_secret_value())
 
+    # GPT-5 and o-series models accept reasoning effort controls on this endpoint.
     def _model_supports_reasoning_effort(self) -> bool:
         model = self.settings.openai_model.lower()
         return model.startswith("gpt-5") or model.startswith("o")
 
+    # GPT-5 chat completions currently ignore temperature on this endpoint.
     def _model_supports_temperature(self) -> bool:
         model = self.settings.openai_model.lower()
         return not model.startswith("gpt-5")
 
+    # Build request options while respecting per-model parameter support.
     def _build_request_options(
         self,
         *,
@@ -480,6 +498,7 @@ class OpenAIAnalysisProvider:
             )
         return options
 
+    # Ask OpenAI for a structured summary-plus-facts response.
     def extract(self, opportunity: OpportunityDetail, transcript: str) -> FactExtractionResult:
         try:
             completion = self.client.chat.completions.parse(
@@ -503,6 +522,7 @@ class OpenAIAnalysisProvider:
             logger.warning("OpenAI extraction failed; using heuristic fallback: %s", exc)
             return self.fallback.extract(opportunity, transcript)
 
+    # Ask OpenAI for reviewer-facing tasks and an email draft.
     def generate_artifacts(
         self,
         opportunity: OpportunityDetail,
@@ -533,6 +553,7 @@ class OpenAIAnalysisProvider:
             return self.fallback.generate_artifacts(opportunity, transcript, facts, changes)
 
 
+# Small facade that selects the OpenAI or heuristic provider at startup.
 class AnalysisService:
     def __init__(self, settings: Settings) -> None:
         heuristic = HeuristicAnalysisProvider()
@@ -557,6 +578,7 @@ class AnalysisService:
         return self.provider.generate_artifacts(opportunity, transcript, facts, changes)
 
 
+# Surface reviewer warnings when critical facts are missing or risky.
 def validate_extracted_facts(facts: ExtractedFacts) -> list[str]:
     flags: list[str] = []
     critical_unknowns = sum(

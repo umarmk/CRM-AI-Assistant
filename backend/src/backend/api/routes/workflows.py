@@ -14,11 +14,13 @@ from backend.schemas.api import (
 router = APIRouter(prefix="/api/workflows", tags=["workflow"])
 
 
+# List previously created workflow runs for the history screen.
 @router.get("/runs", response_model=list[WorkflowRunSummary])
 def list_runs(container: AppContainer = Depends(get_container)) -> list[WorkflowRunSummary]:
     return container.workflow_runner.list_runs()
 
 
+# Return the full review package and audit trail for a single run.
 @router.get("/runs/{run_id}", response_model=WorkflowRunDetail)
 def get_run(run_id: str, container: AppContainer = Depends(get_container)) -> WorkflowRunDetail:
     try:
@@ -27,6 +29,7 @@ def get_run(run_id: str, container: AppContainer = Depends(get_container)) -> Wo
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 
 
+# Start a new transcript-to-review workflow run.
 @router.post(
     "/runs",
     response_model=WorkflowRunDetail,
@@ -47,6 +50,7 @@ def create_run(
         raise HTTPException(status_code=500, detail=str(exc)) from exc
 
 
+# Resume a paused workflow with the human reviewer's decision payload.
 @router.post(
     "/runs/{run_id}/approve",
     response_model=WorkflowRunDetail,

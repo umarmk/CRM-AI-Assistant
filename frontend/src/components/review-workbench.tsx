@@ -8,6 +8,7 @@ import { formatDate, toneForStatus } from "@/lib/format";
 import { buildApprovalPayload, createInitialReviewState, ReviewState, selectedCounts } from "@/lib/review";
 import { WorkflowRunDetail } from "@/lib/types";
 
+// Human review workspace for approving or rejecting generated CRM actions.
 export function ReviewWorkbench({ runId }: { runId: string }) {
   const [run, setRun] = useState<WorkflowRunDetail | null>(null);
   const [reviewState, setReviewState] = useState<ReviewState | null>(null);
@@ -16,6 +17,7 @@ export function ReviewWorkbench({ runId }: { runId: string }) {
   const [isPending, startTransition] = useTransition();
 
   useEffect(() => {
+    // Ignore late async responses after the component unmounts or the route changes.
     let isActive = true;
     async function load() {
       try {
@@ -45,6 +47,7 @@ export function ReviewWorkbench({ runId }: { runId: string }) {
     };
   }, [runId]);
 
+  // Submit the overall approval decision together with any inline reviewer edits.
   function submitDecision(decision: "approve" | "reject") {
     if (!run || !reviewState) {
       return;
@@ -62,6 +65,7 @@ export function ReviewWorkbench({ runId }: { runId: string }) {
     });
   }
 
+  // Keep the approval summary cards in sync with the current toggle state.
   const counts = reviewState ? selectedCounts(reviewState) : null;
 
   return (

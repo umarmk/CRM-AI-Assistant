@@ -16,14 +16,17 @@ STAGE_ORDER = {
 }
 
 
+# Normalize free-form values before comparing CRM state with extracted facts.
 def _normalize(value: str | None) -> str:
     return (value or "").strip().lower()
 
 
+# Treat empty, unknown, or non-answers as not actionable for CRM updates.
 def _is_unknown(fact: FactValue) -> bool:
     return _normalize(fact.value) in {"", "unknown", "none", "not discussed"}
 
 
+# Convert a confident fact into a reviewable CRM field change when values differ.
 def _make_change(
     *,
     field_name: str,
@@ -47,6 +50,7 @@ def _make_change(
     )
 
 
+# Build the list of reviewer-approved CRM changes suggested by the transcript.
 def build_change_proposals(opportunity: Opportunity, facts: ExtractedFacts) -> list[ProposedChangeItem]:
     changes: list[ProposedChangeItem] = []
 
@@ -69,6 +73,7 @@ def build_change_proposals(opportunity: Opportunity, facts: ExtractedFacts) -> l
         if candidate is not None:
             changes.append(candidate)
 
+    # Only move stages forward to avoid regressing the opportunity accidentally.
     stage_fact = facts.stage_signal
     if not _is_unknown(stage_fact) and stage_fact.confidence >= 0.6:
         current_stage_rank = STAGE_ORDER.get(opportunity.stage, 0)

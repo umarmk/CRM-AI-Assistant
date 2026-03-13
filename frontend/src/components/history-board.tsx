@@ -8,12 +8,14 @@ import { listRuns } from "@/lib/api";
 import { formatDate, toneForStatus } from "@/lib/format";
 import { WorkflowRunSummary } from "@/lib/types";
 
+// Audit-friendly history view for previously executed workflow runs.
 export function HistoryBoard() {
   const [runs, setRuns] = useState<WorkflowRunSummary[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
+    // Ignore late async responses after unmount to avoid stale state writes.
     let isActive = true;
     async function load() {
       try {

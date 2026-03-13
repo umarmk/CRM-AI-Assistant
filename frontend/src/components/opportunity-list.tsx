@@ -8,12 +8,14 @@ import { listOpportunities, listTranscriptScenarios } from "@/lib/api";
 import { formatCurrency } from "@/lib/format";
 import { OpportunitySummary, TranscriptScenario } from "@/lib/types";
 
+// Landing-page portfolio view for selecting a demo opportunity.
 export function OpportunityList() {
   const [opportunities, setOpportunities] = useState<OpportunitySummary[]>([]);
   const [scenarios, setScenarios] = useState<TranscriptScenario[]>([]);
   const [query, setQuery] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  // Defer filtering slightly so typing stays responsive with larger lists.
   const deferredQuery = useDeferredValue(query);
 
   useEffect(() => {
@@ -54,6 +56,7 @@ export function OpportunityList() {
     if (!normalizedQuery) {
       return true;
     }
+    // Search across the main fields a seller would use to find an opportunity quickly.
     const haystack = [
       opportunity.account_name,
       opportunity.opportunity_name,
@@ -108,6 +111,7 @@ export function OpportunityList() {
         <div className="rounded-[1.75rem] border border-[var(--line)] bg-[linear-gradient(140deg,rgba(216,95,61,0.16),rgba(141,61,39,0.04))] p-5 shadow-sm">
           <p className="text-xs uppercase tracking-[0.24em] text-[var(--accent-deep)]">Workflow</p>
           <div className="mt-3 grid gap-3 text-sm text-[var(--ink)]">
+              {/* Highlight the human-in-the-loop steps before a user starts a run. */}
             {["Normalize transcript", "Extract evidence-backed facts", "Pause for human approval", "Apply only approved actions"].map((step, index) => (
               <div key={step} className="flex items-start gap-3 rounded-2xl bg-white/75 px-4 py-3">
                 <span className="mt-0.5 flex h-6 w-6 items-center justify-center rounded-full bg-[var(--accent)] text-xs font-semibold text-white">
