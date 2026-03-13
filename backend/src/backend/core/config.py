@@ -20,6 +20,22 @@ def _default_checkpointer_path() -> str:
     return str(data_dir / "workflow_checkpoints.sqlite")
 
 
+LOCAL_FRONTEND_ORIGINS = ["http://localhost:3000", "http://127.0.0.1:3000"]
+
+
+def _default_frontend_origins() -> list[str]:
+    return LOCAL_FRONTEND_ORIGINS.copy()
+
+
+def expand_frontend_origins(origins: list[str], *, app_env: str) -> list[str]:
+    deduped = list(dict.fromkeys(origins))
+    if app_env != "production":
+        for origin in LOCAL_FRONTEND_ORIGINS:
+            if origin not in deduped:
+                deduped.append(origin)
+    return deduped
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_file=".env",
@@ -37,7 +53,7 @@ class Settings(BaseSettings):
     database_url: str = Field(default_factory=_default_database_url)
     workflow_checkpointer_path: str = Field(default_factory=_default_checkpointer_path)
     frontend_origins: Annotated[list[str], NoDecode] = Field(
-        default_factory=lambda: ["http://localhost:3000"]
+        default_factory=_default_frontend_origins
     )
     trusted_hosts: Annotated[list[str], NoDecode] = Field(
         default_factory=lambda: ["localhost", "127.0.0.1"]

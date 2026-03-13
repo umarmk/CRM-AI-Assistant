@@ -8,7 +8,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from backend.api.routes.health import router as health_router
 from backend.api.routes.opportunities import router as opportunities_router
 from backend.api.routes.workflows import router as workflows_router
-from backend.core.config import Settings, get_settings
+from backend.core.config import Settings, expand_frontend_origins, get_settings
 from backend.core.container import AppContainer
 from backend.core.logging import configure_logging
 from backend.db.seed import seed_demo_data
@@ -41,10 +41,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         rate_limiter=SimpleRateLimiter(limit=settings.workflow_write_limit_per_minute),
     )
 
-    if settings.frontend_origins:
+    frontend_origins = expand_frontend_origins(settings.frontend_origins, app_env=settings.app_env)
+
+    if frontend_origins:
         app.add_middleware(
             CORSMiddleware,
-            allow_origins=settings.frontend_origins,
+            allow_origins=frontend_origins,
             allow_credentials=False,
             allow_methods=["GET", "POST"],
             allow_headers=["Authorization", "Content-Type"],

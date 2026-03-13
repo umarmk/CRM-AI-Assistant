@@ -39,7 +39,7 @@ npm install
 npm run dev
 ```
 
-The UI expects the API at `http://127.0.0.1:8000` unless overridden by `frontend/.env`.
+The UI expects the API at `http://127.0.0.1:8000` unless overridden by `frontend/.env`. Local development is supported from both `http://localhost:3000` and `http://127.0.0.1:3000`.
 
 ## Docker
 

@@ -19,4 +19,4 @@ uv run --no-sync pytest
 
 ### Environment
 
-Use `.env.example` as the starting point. The backend defaults to SQLite for local work, but it also supports Postgres through `DATABASE_URL`.
+Use `.env.example` as the starting point. The backend defaults to SQLite for local work, but it also supports Postgres through `DATABASE_URL`. Local development accepts frontend requests from both `http://localhost:3000` and `http://127.0.0.1:3000`.
