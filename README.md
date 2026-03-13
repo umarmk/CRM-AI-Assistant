@@ -4,6 +4,9 @@ Call-to-CRM AI Assistant reads a sales call transcript, suggests CRM updates, dr
 
 It is designed to make post-call CRM work faster without allowing the model to write directly to the CRM.
 
+<img width="1401" height="857" alt="image" src="https://github.com/user-attachments/assets/708385c9-b0c4-4d7c-98c1-c94bedaac61b" />
+
+
 ## What it does
 
 - accepts a pasted transcript, meeting notes, or a plain text upload
