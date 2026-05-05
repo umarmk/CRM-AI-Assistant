@@ -27,3 +27,6 @@ frontend/node_modules/
 Thumbs.db
 .DS_Store
 project_plan.md
+AGENTS.md
+.agents 
+skills-lock.json
