@@ -95,6 +95,31 @@ class WorkflowRun(SQLModel, table=True):
     completed_at: datetime | None = None
 
 
+# HubSpot export state for one post-approval export attempt per completed run.
+class HubSpotExport(SQLModel, table=True):
+    __tablename__ = "hubspot_exports"
+
+    id: str = Field(primary_key=True, max_length=80)
+    workflow_run_id: str = Field(foreign_key="workflow_runs.id", unique=True, index=True)
+    status: str = Field(default="pending", index=True)
+    deal_id: str | None = None
+    deal_url: str | None = None
+    note_id: str | None = None
+    note_url: str | None = None
+    task_results: list[dict[str, str]] = Field(
+        default_factory=list,
+        sa_column=Column(JSON, nullable=False),
+    )
+    error_message: str | None = None
+    created_at: datetime = Field(default_factory=utcnow, nullable=False)
+    updated_at: datetime = Field(
+        default_factory=utcnow,
+        sa_column_kwargs={"onupdate": utcnow},
+        nullable=False,
+    )
+    exported_at: datetime | None = None
+
+
 # Snapshot of structured facts extracted from the transcript.
 class ExtractedFactsRecord(SQLModel, table=True):
     __tablename__ = "extracted_facts"

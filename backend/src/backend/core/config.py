@@ -80,6 +80,9 @@ class Settings(BaseSettings):
     langsmith_project: str = "call-to-crm-ai-assistant"
     workflow_write_limit_per_minute: int = 30
     use_mock_llm_when_no_api_key: bool = True
+    hubspot_access_token: SecretStr | None = None
+    hubspot_owner_id: str | None = None
+    hubspot_base_url: str = "https://api.hubapi.com"
 
     @field_validator("frontend_origins", "trusted_hosts", mode="before")
     @classmethod
