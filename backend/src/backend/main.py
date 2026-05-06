@@ -13,6 +13,7 @@ from backend.core.container import AppContainer
 from backend.core.logging import configure_logging
 from backend.db.seed import seed_demo_data
 from backend.db.session import build_engine, build_session_factory, init_db
+from backend.services.hubspot_export import HubSpotExportService
 from backend.services.rate_limit import SimpleRateLimiter
 from backend.workflows.graph import WorkflowRunner
 
@@ -39,6 +40,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         settings=settings,
         session_factory=session_factory,
         workflow_runner=WorkflowRunner(settings, session_factory),
+        hubspot_export_service=HubSpotExportService(settings, session_factory),
         rate_limiter=SimpleRateLimiter(limit=settings.workflow_write_limit_per_minute),
     )
 

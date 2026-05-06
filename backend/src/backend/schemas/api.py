@@ -167,6 +167,48 @@ class WorkflowRunDetail(StrictModel):
     trace_url: str | None = None
 
 
+class HubSpotDealPreview(StrictModel):
+    properties: dict[str, str]
+
+
+class HubSpotNotePreview(StrictModel):
+    body: str
+
+
+class HubSpotTaskPreview(StrictModel):
+    local_task_id: str
+    subject: str
+    body: str
+    due_label: str
+    owner_id: str
+
+
+class HubSpotExportPreview(StrictModel):
+    workflow_run_id: str
+    deal: HubSpotDealPreview
+    note: HubSpotNotePreview
+    tasks: list[HubSpotTaskPreview] = Field(default_factory=list)
+
+
+class HubSpotObjectResult(StrictModel):
+    id: str
+    url: str
+
+
+class HubSpotTaskResult(HubSpotObjectResult):
+    local_task_id: str
+
+
+class HubSpotExportResult(StrictModel):
+    workflow_run_id: str
+    status: Literal["succeeded", "failed", "pending"]
+    deal: HubSpotObjectResult | None = None
+    note: HubSpotObjectResult | None = None
+    tasks: list[HubSpotTaskResult] = Field(default_factory=list)
+    error_message: str | None = None
+    exported_at: datetime | None = None
+
+
 # Request payload for starting a transcript analysis run.
 class RunCreateRequest(StrictModel):
     opportunity_id: str

@@ -5,11 +5,14 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from backend.api.deps import enforce_write_rate_limit, get_container
 from backend.core.container import AppContainer
 from backend.schemas.api import (
+    HubSpotExportPreview,
+    HubSpotExportResult,
     RunApprovalRequest,
     RunCreateRequest,
     WorkflowRunDetail,
     WorkflowRunSummary,
 )
+from backend.services.hubspot_export import HubSpotExportNotConfigured
 
 router = APIRouter(prefix="/api/workflows", tags=["workflow"])
 
@@ -69,3 +72,42 @@ def approve_run(
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except RuntimeError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+
+@router.get(
+    "/runs/{run_id}/hubspot-export/preview",
+    response_model=HubSpotExportPreview,
+)
+def preview_hubspot_export(
+    run_id: str,
+    container: AppContainer = Depends(get_container),
+) -> HubSpotExportPreview:
+    try:
+        return container.hubspot_export_service.preview(run_id)
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.post(
+    "/runs/{run_id}/hubspot-export",
+    response_model=HubSpotExportResult,
+    dependencies=[Depends(enforce_write_rate_limit)],
+)
+def export_to_hubspot(
+    run_id: str,
+    container: AppContainer = Depends(get_container),
+) -> HubSpotExportResult:
+    try:
+        result = container.hubspot_export_service.export(run_id)
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except HubSpotExportNotConfigured as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+    if result.status == "failed":
+        raise HTTPException(status_code=502, detail=result.error_message or "HubSpot export failed.")
+    return result

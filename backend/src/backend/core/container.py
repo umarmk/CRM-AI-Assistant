@@ -6,6 +6,7 @@ from sqlalchemy.orm import sessionmaker
 from sqlmodel import Session
 
 from backend.core.config import Settings
+from backend.services.hubspot_export import HubSpotExportService
 from backend.services.rate_limit import SimpleRateLimiter
 from backend.workflows.graph import WorkflowRunner
 
@@ -16,4 +17,5 @@ class AppContainer:
     settings: Settings
     session_factory: sessionmaker[Session]
     workflow_runner: WorkflowRunner
+    hubspot_export_service: HubSpotExportService
     rate_limiter: SimpleRateLimiter
