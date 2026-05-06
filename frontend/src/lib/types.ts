@@ -148,3 +148,41 @@ export interface RunCreatePayload {
   source_type: "pasted" | "meeting_notes" | "uploaded_text";
   source_filename?: string | null;
 }
+
+export interface HubSpotExportPreview {
+  workflow_run_id: string;
+  deal: {
+    properties: Record<string, string>;
+  };
+  note: {
+    body: string;
+  };
+  tasks: HubSpotExportPreviewTask[];
+}
+
+export interface HubSpotExportPreviewTask {
+  local_task_id: string;
+  subject: string;
+  body: string;
+  due_label: string;
+  owner_id: string;
+}
+
+export interface HubSpotExportObjectLink {
+  id: string;
+  url: string;
+}
+
+export interface HubSpotExportTaskResult extends HubSpotExportObjectLink {
+  local_task_id: string;
+}
+
+export interface HubSpotExportResult {
+  workflow_run_id: string;
+  status: "succeeded" | "failed" | "pending";
+  deal?: HubSpotExportObjectLink | null;
+  note?: HubSpotExportObjectLink | null;
+  tasks: HubSpotExportTaskResult[];
+  error_message?: string | null;
+  exported_at?: string | null;
+}
