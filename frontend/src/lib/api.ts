@@ -1,6 +1,8 @@
 import {
   OpportunityDetail,
   OpportunitySummary,
+  HubSpotExportPreview,
+  HubSpotExportResult,
   RunCreatePayload,
   TranscriptScenario,
   WorkflowRunDetail,
@@ -75,5 +77,17 @@ export function approveRun(runId: string, payload: Record<string, unknown>) {
   return apiFetch<WorkflowRunDetail>(`/api/workflows/runs/${runId}/approve`, {
     method: "POST",
     body: JSON.stringify(payload),
+  });
+}
+
+// Load HubSpot export payload before the reviewer confirms external writes.
+export function previewHubSpotExport(runId: string) {
+  return apiFetch<HubSpotExportPreview>(`/api/workflows/runs/${runId}/hubspot-export/preview`);
+}
+
+// Execute the confirmed HubSpot export for a completed workflow run.
+export function exportRunToHubSpot(runId: string) {
+  return apiFetch<HubSpotExportResult>(`/api/workflows/runs/${runId}/hubspot-export`, {
+    method: "POST",
   });
 }
